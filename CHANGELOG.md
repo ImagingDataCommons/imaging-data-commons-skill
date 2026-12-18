@@ -5,6 +5,47 @@ All notable changes to the Imaging Data Commons Skill are documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-18
+
+IDC v26, `idc-index` 0.14.0 (`idc-index-data` 26.0.0), REST/MCP API `3.0.0b9`. v26 completes
+the provenance records added in v25, which retires one of the rules 1.9.0 taught.
+
+### Added
+
+- **Analysis-result download filters** (`SKILL.md`, `cli_guide.md`), new in `idc-index` 0.13.2:
+  `analysis_results="include"|"exclude"|"only"` and `analysis_result_id=` on
+  `download_from_selection`, the matching `--analysis-results` / `--analysis-result-id` CLI
+  options, and `idc download <analysis_result_id>`. `nlst` with `exclude` is 12 TB instead of 26
+- **Release summaries** (`rest_api_guide.md`, `mcp_guide.md`, `sql_patterns.md`, `SKILL.md`):
+  `GET /v3/releases/changes?version=` and the MCP tool `get_release_changes` — series added,
+  revised, and removed, new collections, and size, for any past release
+- `TestCliBooleanFlags`, and provenance tests for full coverage, agreement between the two
+  tables, entry vs. dataset counts, and the direction of the contributor/converter rule
+
+### Changed
+
+- Pinned minimum `idc-index` **0.13.0 → 0.14.0**; documented data version **v25 → v26**
+- **Provenance** (`index_tables_guide.md`, `sql_patterns.md`, `SKILL.md`): v26 lists analysis
+  results in `collections_index.sources` too, so every source has provenance and every series
+  joins to one. The 1.9.0 rule that a `NULL` struct points to `analysis_results_index` is
+  removed — there are no NULLs. New trap: 330 entries are only 247 distinct DOIs, because an
+  analysis result spanning collections appears once per collection. `NOT_DOCUMENTED` no longer
+  occurs
+- "IDC-contributed sources are exactly the IDC-converted ones" no longer holds: BAMF's AI
+  annotations were contributed by IDC and converted by BAMF. The guides now state the direction
+  that does hold — IDC-converted implies IDC-contributed
+- Archive totals **179 → 182 collections**, ~100 → **~103 TB**; mixed-license collections
+  39 → 40; license shares refreshed (CC BY-NC is now ~2%); ~73 500 mixed-encoding series
+- Packaged index data ~77 → **~84 MB**; Parquet artifact sizes refreshed
+- API claims **`3.0.0b5` → `3.0.0b9`**; BigQuery example `idc_v25` → `idc_v26`. The DICOMweb
+  store stays `idc-store-v24` — `idc-store-v25` and `-v26` are still not populated
+
+### Fixed
+
+- `cli_guide.md` used `--dry-run`, `--show-progress-bar`, and `--use-s5cmd-sync` as bare flags.
+  They are click `BOOLEAN` options that take a value, so every such example failed with
+  "is not a valid boolean"; they now pass `true`
+
 ## [1.9.0] - 2026-10-08
 
 IDC v25, `idc-index` 0.13.0 (`idc-index-data` 25.0.0), REST/MCP API `3.0.0b5`. The package bump

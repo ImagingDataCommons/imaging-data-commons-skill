@@ -1,6 +1,6 @@
 # Common Use Cases for IDC
 
-**Tested with:** idc-index 0.13.0 (IDC data version v25)
+**Tested with:** idc-index 0.14.0 (IDC data version v26)
 
 This guide provides complete end-to-end workflow examples for common IDC use cases. Each use case demonstrates the full workflow from query to download with best practices.
 

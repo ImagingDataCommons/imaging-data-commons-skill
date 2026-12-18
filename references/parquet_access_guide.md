@@ -1,6 +1,6 @@
 # Direct Parquet Access Guide for IDC
 
-**Tested with:** idc-index-data 25.0.0 (IDC data version v25), DuckDB 1.5
+**Tested with:** idc-index-data 26.0.0 (IDC data version v26), DuckDB 1.5
 
 All idc-index metadata tables are published as Parquet files to a public GCS bucket with unrestricted CORS access. This enables metadata queries with DuckDB or pandas without installing idc-index.
 
@@ -30,13 +30,13 @@ https://storage.googleapis.com/idc-index-data-artifacts/current/release_artifact
 
 | File | Approximate Size | Description |
 |------|-----------------|-------------|
-| `idc_index.parquet` | ~70 MB | Primary index (all DICOM series metadata) |
-| `volume_geometry_index.parquet` | ~5 MB | 3D geometry validation for CT/MR/PT series |
-| `rtstruct_index.parquet` | ~2 MB | RT Structure Set ROI metadata |
-| `seg_index.parquet` | ~6 MB | DICOM Segmentation cross-references |
+| `idc_index.parquet` | ~80 MB | Primary index (all DICOM series metadata) |
+| `volume_geometry_index.parquet` | ~9 MB | 3D geometry validation for CT/MR/PT series |
+| `rtstruct_index.parquet` | ~0.4 MB | RT Structure Set ROI metadata |
+| `seg_index.parquet` | ~8 MB | DICOM Segmentation cross-references |
 | `sm_index.parquet` | ~2 MB | Slide microscopy series metadata |
 | `contrast_index.parquet` | ~1 MB | Contrast agent metadata |
-| `ann_index.parquet` | ~0.2 MB | Microscopy annotation series metadata |
+| `ann_index.parquet` | ~0.3 MB | Microscopy annotation series metadata |
 | `ann_group_index.parquet` | ~0.5 MB | Annotation group metadata |
 | `collections_index.parquet` | — | Collection-level metadata |
 | `analysis_results_index.parquet` | — | Derived dataset metadata |
@@ -54,7 +54,7 @@ Two artifacts in the same directory are **not** index tables and have no `list_t
 | File | Approximate Size | Description |
 |------|-----------------|-------------|
 | `gdc_idc_mapping.parquet` | ~1 MB | Maps IDC studies to GDC `gdc_case_id`, keyed by `collection_id` / `PatientID` / `StudyInstanceUID` — the join to use when pairing imaging with genomics or other GDC data |
-| `tcia_idc_subset.parquet` | ~46 MB | The subset of IDC series originating from TCIA, with `series_aws_url` for direct transfer |
+| `tcia_idc_subset.parquet` | ~49 MB | The subset of IDC series originating from TCIA, with `series_aws_url` for direct transfer |
 
 **Note:** the main index file is named `idc_index.parquet`, not `index.parquet`. Reference it with an alias in SQL queries (e.g., `FROM read_parquet(...) AS index`).
 

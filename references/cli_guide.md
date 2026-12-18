@@ -30,7 +30,7 @@ resolve and still produces no check.
 **Confirm the outcome, not the command.** A pass prints
 
 ```
-idc-index <version> meets pinned minimum (0.13.0)
+idc-index <version> meets pinned minimum (0.14.0)
 ```
 
 and exits 0. Anything else — `command not found`, a permission error (the bundled script is not
@@ -74,6 +74,9 @@ idc download "1.3.6.1.4.1.9328.50.1.69736" --download-dir ./data
 
 # Download multiple items (comma-separated)
 idc download "tcga_luad,tcga_lusc" --download-dir ./data
+
+# Download an analysis result by its analysis_result_id
+idc download prostatex_targets --download-dir ./data
 
 # Download from manifest file (auto-detected by file extension)
 idc download manifest.txt --download-dir ./data
@@ -136,10 +139,10 @@ Specialized for downloading from manifest files with built-in validation, progre
 idc download-from-manifest --manifest-file cohort.txt --download-dir ./data
 
 # With progress bar and validation
-idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --show-progress-bar
+idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --show-progress-bar true
 
 # Resume interrupted download with s5cmd sync
-idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --use-s5cmd-sync
+idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --use-s5cmd-sync true
 ```
 
 ### Options
@@ -203,10 +206,19 @@ idc download-from-selection --series-instance-uid "1.3.6.1.4.1.9328.50.1.69736" 
 idc download-from-selection --collection-id nlst --patient-id "100004" --download-dir ./data
 
 # Dry run - see what would be downloaded without actually downloading
-idc download-from-selection --collection-id tcga_luad --dry-run --download-dir ./data
+idc download-from-selection --collection-id tcga_luad --dry-run true --download-dir ./data
+
+# Original images only, skipping analysis results (for nlst: 12 TB instead of 26 TB)
+idc download-from-selection --collection-id nlst --analysis-results exclude --dry-run true --download-dir ./data
+
+# One analysis result, restricted to one of the collections it spans
+idc download-from-selection --collection-id breast_diagnosis --analysis-result-id dicom_sr_breast_clinical --download-dir ./data
 ```
 
 ### Options
+
+`--dry-run`, `--show-progress-bar`, `--use-s5cmd-sync`, and `--quiet` take a value (`true` /
+`false`); a bare flag fails with "is not a valid boolean".
 
 | Option | Description |
 |--------|-------------|
@@ -220,13 +232,15 @@ idc download-from-selection --collection-id tcga_luad --dry-run --download-dir .
 | `--show-progress-bar` | Display download progress |
 | `--use-s5cmd-sync` | Enable resumable downloads |
 | `--dir-template` | Directory hierarchy template |
+| `--analysis-results` | `include` (default) downloads original data and analysis results; `exclude` only original data; `only` only analysis results |
+| `--analysis-result-id` | Keep only series of these analysis result(s); repeatable or comma-separated. Cannot be combined with `--analysis-results exclude` |
 
 ### Dry Run for Size Estimation
 
 Use `--dry-run` to estimate download size before committing:
 
 ```bash
-idc download-from-selection --collection-id nlst --dry-run --download-dir ./data
+idc download-from-selection --collection-id nlst --dry-run true --download-dir ./data
 ```
 
 This shows:
@@ -252,15 +266,15 @@ idc download rider_pilot --download-dir ./test_data
 idc download-from-selection \
     --collection-id nlst \
     --download-dir ./nlst_data \
-    --show-progress-bar \
-    --use-s5cmd-sync
+    --show-progress-bar true \
+    --use-s5cmd-sync true
 ```
 
 ### 3. Estimate Size Before Download
 
 ```bash
 # Check size first
-idc download-from-selection --collection-id tcga_luad --dry-run --download-dir ./data
+idc download-from-selection --collection-id tcga_luad --dry-run true --download-dir ./data
 
 # Then download if size is acceptable
 idc download-from-selection --collection-id tcga_luad --download-dir ./data
@@ -311,7 +325,7 @@ The CLI includes several safety features:
 Use `--use-s5cmd-sync` to resume:
 
 ```bash
-idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --use-s5cmd-sync
+idc download-from-manifest --manifest-file cohort.txt --download-dir ./data --use-s5cmd-sync true
 ```
 
 ### Connection Timeout

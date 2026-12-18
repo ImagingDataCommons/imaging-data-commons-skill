@@ -1,6 +1,6 @@
 # IDC REST API Guide
 
-**Tested with:** API `3.0.0b5` (build `a7abd9e`), IDC data version v25, `idc_index_data_version` 25.0.0
+**Tested with:** API `3.0.0b9` (build `94dd642`), IDC data version v26, `idc_index_data_version` 26.0.0
 
 IDC operates a hosted REST API that exposes discovery, cohort building, metadata SQL, and
 download manifests over plain HTTP. No authentication, account, or credentials are required —
@@ -38,7 +38,7 @@ Being hosted, the API always serves a current IDC release — but so does an up-
 `idc-index`. "I want the newest data" is not on its own a reason to prefer the API: the normal
 fix for a stale local index is to upgrade it. Reach for the API on version grounds only when
 upgrading is not an option in that environment. Avoiding the install *is* a reason, though: the
-packaged index data is ~77 MB before pandas, pyarrow, and duckdb, which a metadata question does
+packaged index data is ~84 MB before pandas, pyarrow, and duckdb, which a metadata question does
 not need.
 
 ## Endpoint and Versioning
@@ -57,7 +57,7 @@ running build rather than assuming the values in this guide:
 
 ```bash
 curl -s https://api.imaging.datacommons.cancer.gov/v3/version
-# {"idc_version":"v25","idc_index_data_version":"25.0.0","api_version":"3.0.0b5","build":"a7abd9e"}
+# {"idc_version":"v26","idc_index_data_version":"26.0.0","api_version":"3.0.0b9","build":"94dd642"}
 ```
 
 `idc_version` is the IDC data release the API serves and is the authority when the API is in
@@ -101,7 +101,7 @@ So read a mismatch by its position:
 | Minor or patch (24.2.0 vs 24.2.2) | Same data release, different index build | Same series everywhere; downloads are unaffected. A metadata query can still differ if it touches a column that was added or corrected |
 
 Comparing `idc_version` alone cannot make this distinction in the other direction either — the
-`vNN` label is exactly the major, so matching `v25` on both sides tells you the release agrees
+`vNN` label is exactly the major, so matching `v26` on both sides tells you the release agrees
 but says nothing about the index build.
 
 When the two disagree, say so and name both versions, then reconcile rather than mixing
@@ -138,7 +138,7 @@ The endpoints group into five surfaces that build on each other:
 
 | Surface | Answers | Endpoints |
 |---------|---------|-----------|
-| Discovery | What exists? What can I filter on? | `GET /version`, `/stats`, `/collections`, `/collections/{id}`, `/analysis_results`, `/attributes`, `/attributes/{attr}/values` |
+| Discovery | What exists? What can I filter on? | `GET /version`, `/stats`, `/releases/changes`, `/collections`, `/collections/{id}`, `/analysis_results`, `/attributes`, `/attributes/{attr}/values` |
 | Cohort | How big is my selection, and what's in it? | `POST /cohort/counts`, `POST /cohort/manifest` |
 | Retrieval | Give me the download links | `POST /cohort/manifest.txt` |
 | SQL | Anything relational or aggregate | `GET /tables`, `GET /tables/{table}`, `POST /sql` |
@@ -159,6 +159,7 @@ All paths are relative to `https://api.imaging.datacommons.cancer.gov/v3`.
 |---------------|---------|---------------------|
 | `GET /version` | IDC data release + API build | `idc_version`, `idc_index_data_version`, `api_version`, `build` |
 | `GET /stats` | Headline totals | `collections`, `patients`, `studies`, `series`, `instances`, `size_TB` |
+| `GET /releases/changes?version=` | What changed in a release vs. the previous one (`24` or `v24`; omit for the served release) | `previous_version`, `series_added` / `_revised` / `_removed`, `size_TB_added`, `patients_affected`, `new_collections`, `collections[]` (per-collection `status` and counts), `analysis_results[]`, `note` |
 | `GET /collections` | List collections (JSON array) | `collection_id`, `collection_name`, `cancer_types`, `tumor_locations`, `species`, `subjects`, `description` |
 | `GET /collections/{id}` | Collection detail | the above plus `patients`, `studies`, `series`, `instances`, `size_TB`, `modalities[]`, `licenses[]` |
 | `GET /analysis_results` | Derived datasets (JSON array) | `analysis_result_id`, `analysis_result_title`, `source_DOI`, `subjects`, `collections`, `modalities`, `license_short_name` |
@@ -258,7 +259,8 @@ B=https://api.imaging.datacommons.cancer.gov/v3
 
 curl -s $B/version                      # data release + API build
 curl -s $B/stats                        # headline totals
-curl -s $B/collections                  # all 179 collections
+curl -s $B/releases/changes             # what's new in the served release (?version=24 for an older one)
+curl -s $B/collections                  # all 182 collections
 curl -s $B/collections/rider_pilot      # one collection: counts, modalities, licenses
 curl -s $B/analysis_results             # derived datasets (segmentations, annotations)
 curl -s $B/attributes                   # what can be filtered, and how
@@ -468,7 +470,7 @@ with the rest:
 
 ```
 The total of N copy commands are not recognized as referencing any associated series in the
-main index. ... they may correspond to files available in a release of IDC different from v25
+main index. ... they may correspond to files available in a release of IDC different from v26
 used in this version of idc-index.
 ...
 The corresponding files could not be downloaded.
@@ -510,7 +512,7 @@ S3-compatible endpoint, never a `gs://` URL. That is why `idc download-from-mani
 recognizes `s3://` lines. Driving `s5cmd` yourself, use `--no-sign-request`, and for
 `source=gcs` add `--endpoint-url https://storage.googleapis.com`.
 
-IDC is ~100 TB across 179 collections. Always report `series` and `size_TB` from
+IDC is ~103 TB across 182 collections. Always report `series` and `size_TB` from
 `cohort/counts` and confirm with the user before starting a broad download.
 
 ## Limits, Defaults, and Errors

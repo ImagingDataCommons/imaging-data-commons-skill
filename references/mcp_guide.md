@@ -54,7 +54,7 @@ the server's own listing rather than assuming this list is current.
 
 | Group | Tools |
 |-------|-------|
-| Version and scale | `get_idc_version`, `get_stats` |
+| Version and scale | `get_idc_version`, `get_stats`, `get_release_changes` |
 | Collections | `list_collections`, `get_collection`, `list_analysis_results` |
 | Attribute grounding | `list_attributes`, `get_attribute_values` |
 | Cohorts | `build_cohort`, `get_cohort_urls` |
@@ -83,6 +83,7 @@ The server and `idc-index` overlap on metadata queries and diverge everywhere el
 | Task | Use |
 |------|-----|
 | IDC data version, collection and series counts | Server (`get_idc_version`, `get_stats`) |
+| What changed in a release (summary) | Server (`get_release_changes`) |
 | Valid filter values before building a query | Server (`get_attribute_values`) |
 | Cohort selection by attribute filters | Server (`build_cohort`) |
 | One-off metadata SQL, answer consumed as prose | Server (`run_sql`) |

@@ -1,6 +1,6 @@
 # Index Tables Guide for IDC
 
-**Tested with:** idc-index 0.13.0 (IDC data version v25)
+**Tested with:** idc-index 0.14.0 (IDC data version v26)
 
 This guide covers the structure and access patterns for IDC index tables: programmatic schema discovery, DataFrame access, and join column references. For the overview of available tables and their purposes, see the "Index Tables" section in the main SKILL.md.
 
@@ -167,7 +167,7 @@ Most common columns in the primary `index` table (use `indices_overview` for com
 
 **Pixel-encoding columns are per-series summaries, not per-instance values.** `TransferSyntaxUID`,
 `transfer_syntax_name`, `PhotometricInterpretation`, and `PixelRepresentation` are
-**comma-separated** when instances within one series differ — about 72 000 series in v25, mostly
+**comma-separated** when instances within one series differ — about 73 500 series in v26, mostly
 SM — and the latter two are `NULL` for non-image objects (SEG, SR, RTSTRUCT). Match them with
 `LIKE '%...%'` or split before comparing; an `=` test silently drops every mixed-encoding series.
 Filter on `sop_class_name` rather than parsing `SOPClassUID`: it is one of the 19 attributes the
@@ -175,7 +175,7 @@ cohort and REST filter APIs accept, while the raw UID is not.
 
 **DICOM = Yes**: Column value extracted from the DICOM attribute with the same name. Refer to the [DICOM standard](https://dicom.nema.org/medical/dicom/current/output/chtml/part06/chapter_6.html) for numeric tag mappings. Use standard DICOM knowledge for expected values and formats.
 
-## Data Provenance (new in v25)
+## Data Provenance (added in v25, complete from v26)
 
 IDC v25 added a structured, queryable record of **where each piece of data came from and who
 handled it** — previously answerable only by heuristics over `collection_id` and DOI strings.
@@ -184,9 +184,9 @@ It lives in two places, both as a `provenance` STRUCT with the same four fields:
 | Field | Meaning |
 |-------|---------|
 | `data_contributor` | Who contributed the data to IDC (`TCIA`, `IDC`) |
-| `source_data_provider` | Who held the upstream source material (`GDC`, `TCIA`, `HTAN`, `NLM`, …) |
+| `source_data_provider` | Who held the upstream source material (`GDC`, `TCIA`, `HTAN`, `NLM`, `BAMF`, …; can be comma-separated, e.g. `TCIA, Community`) |
 | `deidentification_party` | Who performed de-identification (`TCIA`, `GDC`, `HTAN`, `NCH`, …) |
-| `dicom_conversion_by` | Who produced the DICOM representation |
+| `dicom_conversion_by` | Who produced the DICOM representation (`IDC`, `BAMF`, `MedianTechnologies`, or `NOT_APPLICABLE`) |
 
 **Provenance is per-source, not per-collection.** A collection routinely mixes components with
 different lineage — TCGA radiology arrives as DICOM from TCIA while its pathology originates as
@@ -194,8 +194,12 @@ vendor SVS from GDC and is converted by IDC under a separate Zenodo DOI. The uni
 `source_DOI`:
 
 - `collections_index.sources` is a **list of structs**, one per source, each carrying its own
-  `license`, `citation`, and `provenance`. Unnest before reaching into it.
-- `analysis_results_index.provenance` is a **plain struct** on the row (new column in v25).
+  `license`, `citation`, and `provenance`. Unnest before reaching into it. From v26 this list
+  also includes the **analysis results** that touch the collection, so it covers every series
+  in `index` — each series joins to exactly one source.
+- `analysis_results_index.provenance` is a **plain struct** on the row. It carries the same
+  values as the analysis result's entries in `collections_index.sources`, so either table
+  answers the question.
 
 ### Reading it
 
@@ -230,26 +234,26 @@ client.sql_query("""
 """)
 ```
 
-### Two traps
+### Three traps
 
-**`NULL` in `collections_index` does not mean "unknown".** 92 of the 308 sources in v25 have a
-`NULL` provenance struct, and all 92 are analysis-result DOIs whose provenance lives in
-`analysis_results_index.provenance` instead — which is populated for all 26 rows. Across the two
-tables coverage is complete, so a `NULL` here is a **pointer to the other table**, not missing
-data. Look the `source_DOI` up there before reporting provenance as unavailable.
+**Entries are not sources.** v26 has 330 unnested `sources` entries but only 247 distinct
+DOIs: an analysis result that spans collections (e.g. `bamf_aimi_annotations`, in 22
+collections) appears once per collection. Count `DISTINCT lower(src.source_doi)` when the
+question is "how many datasets", and count entries only when it is per collection.
 
 **Absent and unknown are different values.** The vocabulary uses explicit sentinels, so test for
 them rather than treating any non-empty string as an answer:
 
 | Sentinel | Means |
 |----------|-------|
-| `NOT_APPLICABLE` | The step did not happen — e.g. `dicom_conversion_by` for the 141 sources that arrived already as DICOM |
-| `UNKNOWN` | The step happened but the party is not recorded |
-| `NOT_DOCUMENTED` | Seen in `analysis_results_index.dicom_conversion_by` |
+| `NOT_APPLICABLE` | The step did not happen — e.g. `dicom_conversion_by` for sources that arrived already as DICOM, or `deidentification_party` for analysis results derived from already de-identified images |
+| `UNKNOWN` | The step happened but the party is not recorded — in v26, only in `source_data_provider` |
 
-In v25, `data_contributor` is `TCIA` for 141 sources and `IDC` for 75; the 75 IDC-contributed
-sources are exactly those with `dicom_conversion_by = 'IDC'`, since IDC contributing a component
-implies IDC converted it from a non-DICOM upstream source.
+**IDC contributing a component does not mean IDC converted it.** Every source with
+`dicom_conversion_by = 'IDC'` was contributed by IDC, but not the other way round: BAMF's
+AI annotations (`10.5281/zenodo.8345959`) were contributed by IDC and converted to DICOM by
+BAMF. Filter on `dicom_conversion_by` when the question is who produced the DICOM, and on
+`data_contributor` when it is who brought the data into IDC.
 
 ## Join Column Reference
 

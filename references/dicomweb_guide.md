@@ -39,12 +39,12 @@ Replace `{VERSION}` with the IDC release number:
 ```python
 from idc_index import IDCClient
 client = IDCClient()
-print(client.get_idc_version())  # e.g., "v25" for current version
+print(client.get_idc_version())  # e.g., "v26" for current version
 ```
 
 **The store lags the data release — do not assume `get_idc_version()` names an existing store.**
 Stores are populated 1-2 weeks after a release, so the newest store is often the previous
-version (as of IDC v25, `idc-store-v24` is the latest populated one). Treat the current data
+version (as of IDC v26, `idc-store-v24` is still the latest populated one). Treat the current data
 version as an upper bound, and fall back to the preceding version if a store 404s.
 
 - **~96% data coverage** - Only replicates data from `idc-open-data` bucket (missing ~4% from other buckets)
