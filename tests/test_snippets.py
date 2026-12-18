@@ -1076,10 +1076,10 @@ class TestParquetAccessGuide:
         )
         current_rows = duckdb.sql(
             f"SELECT COUNT(*) FROM read_parquet('{PARQUET_BASE}/idc_index.parquet')"
-        ).fetchone()[0]
+        ).fetchall()[0][0]  # duckdb 2 dropped Relation.fetchone()
         pinned_rows = duckdb.sql(
             f"SELECT COUNT(*) FROM read_parquet('{pinned}/idc_index.parquet')"
-        ).fetchone()[0]
+        ).fetchall()[0][0]  # duckdb 2 dropped Relation.fetchone()
         assert current_rows == pinned_rows
 
     def test_modality_counts(self):

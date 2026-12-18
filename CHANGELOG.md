@@ -45,6 +45,9 @@ the provenance records added in v25, which retires one of the rules 1.9.0 taught
 - `cli_guide.md` used `--dry-run`, `--show-progress-bar`, and `--use-s5cmd-sync` as bare flags.
   They are click `BOOLEAN` options that take a value, so every such example failed with
   "is not a valid boolean"; they now pass `true`
+- `test_snippets.py` called `Relation.fetchone()`, which duckdb 2 removed; `idc-index` 0.13.6
+  allows duckdb 2.x, so a fresh install picks it up. The Parquet guide's own snippets use
+  `.df()` and run unchanged on both 1.5 and 2.0
 
 ## [1.9.0] - 2026-10-08
 

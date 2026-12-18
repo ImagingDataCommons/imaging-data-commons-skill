@@ -1,6 +1,6 @@
 # Direct Parquet Access Guide for IDC
 
-**Tested with:** idc-index-data 26.0.0 (IDC data version v26), DuckDB 1.5
+**Tested with:** idc-index-data 26.0.0 (IDC data version v26), DuckDB 1.5 and 2.0
 
 All idc-index metadata tables are published as Parquet files to a public GCS bucket with unrestricted CORS access. This enables metadata queries with DuckDB or pandas without installing idc-index.
 
