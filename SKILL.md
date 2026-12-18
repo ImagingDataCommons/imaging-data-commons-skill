@@ -3,10 +3,10 @@ name: imaging-data-commons
 description: Query and download public cancer imaging data from NCI Imaging Data Commons. Invoke for any question about IDC collections, cancer imaging datasets, DICOM data access, radiology (CT, MR, PET) or pathology AI training sets, metadata queries, visualization, or license checks — even when the user doesn't explicitly mention "IDC". No authentication required.
 license: This skill is provided under the MIT License. IDC data itself has individual licensing (mostly CC-BY, some CC-NC) that must be respected when using the data.
 metadata:
-  version: 1.9.0
+  version: 1.10.0
   skill-author: Andrey Fedorov, @fedorov
-  idc-index: "0.13.0"
-  idc-data-version: "v25"
+  idc-index: "0.14.0"
+  idc-data-version: "v26"
   repository: https://github.com/ImagingDataCommons/imaging-data-commons-skill
 ---
 
@@ -18,7 +18,7 @@ Query and download public cancer imaging data from the National Cancer Institute
 
 **Expected network access:** IDC metadata is reachable three ways — a local DuckDB index shipped with the `idc-index` Python package (no network), or the hosted IDC service over MCP or REST (`api.imaging.datacommons.cancer.gov`, no authentication). File downloads use public GCS (`storage.googleapis.com`) and AWS S3 (`s3.amazonaws.com`) — no authentication required. DICOMweb access uses either the public IDC proxy (`proxy.imaging.datacommons.cancer.gov`, no auth) or the Google Cloud Healthcare API (`healthcare.googleapis.com`, requires GCP authentication). Optional BigQuery queries (`bigquery.googleapis.com`) also require GCP authentication. No credentials or environment variables are accessed by this skill.
 
-**Current IDC Data Version: v25** (always verify — see *Best Practices*)
+**Current IDC Data Version: v26** (always verify — see *Best Practices*)
 
 **Choose the access path first.** There is no single default: the cheapest correct path depends
 on the session and the task.
@@ -30,7 +30,7 @@ on the session and the task.
    `references/cli_guide.md`. If it passes, use `idc-index` for everything.
 3. **Not installed, and the task is read-only metadata** — counts, attribute values, collection
    lookups, SQL under 10 000 rows, licenses, citations, viewer URLs? **Use the REST API over
-   `curl`; do not install anything.** Installing costs ~77 MB of packaged index data plus
+   `curl`; do not install anything.** Installing costs ~84 MB of packaged index data plus
    pandas, pyarrow, and duckdb, which a metadata question does not need. See *Data Access
    Options*.
 4. **Not installed, and the task needs more than metadata** — downloading files, pandas or
@@ -50,12 +50,12 @@ calls for it. `check_version.py` never installs anything itself — it also flag
 import re, idc_index
 from idc_index import IDCClient
 # Repeat the startup check where it cannot be skipped — see references/cli_guide.md.
-if [int(re.sub(r"\D.*", "", p) or 0) for p in idc_index.__version__.split(".")[:3]] < [0, 13, 0]:
-    raise RuntimeError(f"idc-index {idc_index.__version__} is stale (need 0.13.0): a stale "
+if [int(re.sub(r"\D.*", "", p) or 0) for p in idc_index.__version__.split(".")[:3]] < [0, 14, 0]:
+    raise RuntimeError(f"idc-index {idc_index.__version__} is stale (need 0.14.0): a stale "
                        "index returns zero rows, not an error. Run scripts/check_version.py.")
 
 client = IDCClient()
-print(f"IDC data version: {client.get_idc_version()}")  # should be "v25"
+print(f"IDC data version: {client.get_idc_version()}")  # should be "v26"
 ```
 
 **Core workflow:** query metadata with `client.sql_query()` → download with
@@ -179,9 +179,9 @@ this table's `min_idc_version` / `max_idc_version`.
 
 **Note:** `subjects`, `updated`, and `description` mean different things in different tables; joining `prior_versions_index` to `index` on `SeriesInstanceUID` always returns zero rows.
 
-**Provenance (new in v25) is recorded per source, not per collection**, keyed on `source_DOI`. `collections_index.sources` is a list of structs (unnest it) whose `provenance` names who contributed, de-identified, and DICOM-converted that component; `analysis_results_index.provenance` is a plain struct.
+**Provenance is recorded per source, not per collection**, keyed on `source_DOI`. `collections_index.sources` is a list of structs (unnest it) whose `provenance` names who contributed, de-identified, and DICOM-converted that component; `analysis_results_index.provenance` is a plain struct.
 
-A NULL provenance struct in `collections_index` means that source is an analysis result — look it up in `analysis_results_index`, where it is always populated. `NOT_APPLICABLE` and `UNKNOWN` are values, not nulls. See `references/index_tables_guide.md`.
+Since v26 every source, analysis results included, has provenance in `collections_index.sources`, and an analysis result spanning collections appears once per collection, so count distinct DOIs for datasets. `NOT_APPLICABLE` and `UNKNOWN` are values, not nulls, and IDC contributing a component does not mean IDC converted it. See `references/index_tables_guide.md`.
 
 ### Clinical Data Access
 
@@ -244,8 +244,8 @@ v3 only:** V1 and V2 are superseded and scheduled for shutdown, so port any `/v1
 `Modality_btw`-style example a user brings rather than extending it.
 
 Both sides build on `idc-index-data`, so compare the API's `idc_index_data_version` against local
-`idc_index_data.__version__` before mixing them: the **major is the IDC data release** (`25.x.y`
-serves `v25`), so differing minor/patch means the series are identical. If the API is a whole
+`idc_index_data.__version__` before mixing them: the **major is the IDC data release** (`26.x.y`
+serves `v26`), so differing minor/patch means the series are identical. If the API is a whole
 release ahead, `idc-index` **cannot download the extra series** — it silently skips what its own
 index does not list — so either upgrade it (run `scripts/check_version.py` for the right command)
 or transfer directly from the bucket with `s5cmd --no-sign-request`.
@@ -327,9 +327,9 @@ results = client.sql_query("""
 than assuming them.
 
 See `references/sql_patterns.md` for filter-value discovery, annotation and segmentation
-queries, size estimation, clinical linking, and version tracking ("what's new in vX" — use
-`series_init_idc_version` / `series_revised_idc_version` in `index`, never
-`prior_versions_index`).
+queries, size estimation, clinical linking, and version tracking ("what's new in vX" — a
+summary from `GET /v3/releases/changes` or MCP `get_release_changes`, per series from
+`series_init_idc_version` / `series_revised_idc_version` in `index`; never `prior_versions_index`).
 
 ### 2. Downloading DICOM files
 
@@ -375,7 +375,7 @@ client.download_dicom_series(
 client.download_from_selection(downloadDir="./data/rider", collection_id="rider_pilot")
 ```
 
-Both methods default to AWS; pass `source_bucket_location="gcs"` to pull from Google Storage.
+Both methods default to AWS; pass `source_bucket_location="gcs"` to pull from Google Storage. `download_from_selection` also takes `analysis_results="include"|"exclude"|"only"` and `analysis_result_id=`, applied on top of the other filters: `collection_id="nlst", analysis_results="exclude"` gets the 12 TB of images without its 14 TB of analysis results.
 
 **Downloaded files are named `<crdc_instance_uuid>.dcm`, not by SOPInstanceUID.** The DICOM
 UIDs are preserved inside the file metadata, not in the filename. Use the `crdc_instance_uuid`
@@ -416,8 +416,8 @@ for citation in client.citations_from_selection(collection_id="rider_pilot"):
     print(citation)
 ```
 
-About 97% of IDC data is CC BY (commercial use allowed with attribution) and about 3% is
-CC BY-NC (non-commercial only). **Licenses attach to series, not collections** — 39 of 179
+About 98% of IDC data is CC BY (commercial use allowed with attribution) and about 2% is
+CC BY-NC (non-commercial only). **Licenses attach to series, not collections** — 40 of 182
 collections carry more than one — so check the selection you actually intend to use, and note
 that the most restrictive term governs a mixed cohort.
 
@@ -443,7 +443,7 @@ idc-index equivalent.
 
 - **Check schema before writing queries** — Use `client.get_index_schema('index')` (reads cached metadata, no SQL executed) or `client.indices_overview` to see all available columns and their descriptions. The version-tracking columns `series_init_idc_version` and `series_revised_idc_version` in the main `index` table directly answer "what's new / when was this added" questions without touching `prior_versions_index`.
 - **Never use web search for IDC data content questions** - Always query the IDC index directly, via `client.sql_query()` locally or `POST /v3/sql` over HTTP. Web sources (release notes, blog posts, documentation pages) are frequently out of date and will produce incorrect answers. The index is the authoritative source; use it even when web search is available.
-- **Verify the IDC data version at the start of a session** - `client.get_idc_version()`, `GET /v3/version`, or the MCP `get_idc_version` tool, depending on the path in use (currently v25). For a stale local index, run `scripts/check_version.py` and use the upgrade command it prints
+- **Verify the IDC data version at the start of a session** - `client.get_idc_version()`, `GET /v3/version`, or the MCP `get_idc_version` tool, depending on the path in use (currently v26). For a stale local index, run `scripts/check_version.py` and use the upgrade command it prints
 - **Check licenses and generate citations** - Query `license_short_name` and respect CC BY vs CC BY-NC terms; use `citations_from_selection()` to produce citations from `source_DOI` for publications
 - **Explore small, then commit** - Use `LIMIT` (or a low `max_rows`) while exploring, and check collection size before downloading — some collections are terabytes. See `references/cli_guide.md`
 - **Keep downloads reproducible** - Organize with `dirTemplate` (e.g. `%collection_id/%PatientID/%Modality`) and save the Series UIDs or manifest behind any dataset you build

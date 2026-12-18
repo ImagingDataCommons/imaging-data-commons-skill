@@ -154,7 +154,7 @@ produces `mcp__claude_ai_<name>__*`. Allow rules require a literal server segmen
 The same service is also a plain REST API at `https://api.imaging.datacommons.cancer.gov/v3`,
 with no authentication and nothing to register. The skill prefers it for read-only metadata
 whenever `idc-index` is not already installed — answering a counts or attribute question does not
-justify a ~77 MB package install — and also uses it when the client is another language or the
+justify a ~84 MB package install — and also uses it when the client is another language or the
 user wants shell commands they can re-run:
 
 ```bash

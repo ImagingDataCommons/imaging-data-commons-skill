@@ -1076,10 +1076,10 @@ class TestParquetAccessGuide:
         )
         current_rows = duckdb.sql(
             f"SELECT COUNT(*) FROM read_parquet('{PARQUET_BASE}/idc_index.parquet')"
-        ).fetchone()[0]
+        ).fetchall()[0][0]  # duckdb 2 dropped Relation.fetchone()
         pinned_rows = duckdb.sql(
             f"SELECT COUNT(*) FROM read_parquet('{pinned}/idc_index.parquet')"
-        ).fetchone()[0]
+        ).fetchall()[0][0]  # duckdb 2 dropped Relation.fetchone()
         assert current_rows == pinned_rows
 
     def test_modality_counts(self):
@@ -1160,12 +1160,13 @@ class TestParquetAccessGuide:
 
 
 class TestProvenance:
-    """references/index_tables_guide.md + sql_patterns.md — provenance, new in IDC v25.
+    """references/index_tables_guide.md + sql_patterns.md — provenance (IDC v25+).
 
-    Guards the two claims the guides make that a reader would otherwise have to
-    take on faith: that provenance is reachable by unnesting collections_index,
-    and that a NULL struct there is a pointer to analysis_results_index rather
-    than missing data.
+    Guards the claims the guides make that a reader would otherwise have to take
+    on faith: that provenance is reachable by unnesting collections_index, that
+    from v26 it is populated for every source and every series joins to one, that
+    analysis-result entries agree with analysis_results_index, and that IDC-converted
+    implies IDC-contributed but not the other way round.
     """
 
     PROV_FIELDS = (
@@ -1192,26 +1193,68 @@ class TestProvenance:
         assert df["total"][0] > 0
         assert df["with_prov"][0] == df["total"][0]
 
-    def test_null_collection_provenance_is_an_analysis_result(self, client_with_all_indices):
-        """The guides tell readers to treat NULL as a pointer, not as unknown."""
+    def test_collection_provenance_fully_populated(self, client_with_all_indices):
+        """v26 dropped the NULL-means-analysis-result rule; the guides no longer teach it."""
         df = client_with_all_indices.sql_query("""
-            WITH s AS (SELECT unnest(sources) AS src FROM collections_index),
-            n AS (SELECT lower(src.source_doi) AS doi FROM s
-                  WHERE src.provenance.data_contributor IS NULL)
-            SELECT COUNT(*) AS unexplained FROM n
-            WHERE doi NOT IN (SELECT lower(source_DOI) FROM analysis_results_index)
+            SELECT COUNT(*) AS total,
+                   COUNT(src.provenance.data_contributor) AS with_prov
+            FROM (SELECT unnest(sources) AS src FROM collections_index)
         """)
-        assert df["unexplained"][0] == 0
+        assert df["total"][0] > 0
+        assert df["with_prov"][0] == df["total"][0]
 
-    def test_idc_contributed_sources_are_idc_converted(self, client_with_all_indices):
-        """SKILL guides state the two coincide; a release that breaks it fails here."""
+    def test_every_series_joins_to_a_source(self, client_with_all_indices):
+        df = client_with_all_indices.sql_query("""
+            SELECT COUNT(*) AS orphans FROM index i
+            WHERE NOT EXISTS (
+                SELECT 1 FROM (SELECT collection_id, unnest(sources) AS src
+                               FROM collections_index) s
+                WHERE s.collection_id = i.collection_id
+                  AND lower(s.src.source_doi) = lower(i.source_DOI))
+        """)
+        assert df["orphans"][0] == 0
+
+    def test_analysis_result_entries_match_analysis_results_index(self, client_with_all_indices):
+        """The guides say either table answers the question for an analysis result."""
+        df = client_with_all_indices.sql_query("""
+            SELECT COUNT(*) AS entries,
+                   COUNT(*) FILTER (WHERE s.src.provenance IS DISTINCT FROM a.provenance)
+                       AS disagree
+            FROM (SELECT unnest(sources) AS src FROM collections_index) s
+            JOIN analysis_results_index a
+              ON lower(a.source_DOI) = lower(s.src.source_doi)
+        """)
+        assert df["entries"][0] > 0
+        assert df["disagree"][0] == 0
+
+    def test_entries_outnumber_distinct_sources(self, client_with_all_indices):
+        """The guides warn that counting entries over-counts multi-collection datasets."""
+        df = client_with_all_indices.sql_query("""
+            SELECT COUNT(*) AS entries,
+                   COUNT(DISTINCT lower(src.source_doi)) AS datasets
+            FROM (SELECT unnest(sources) AS src FROM collections_index)
+        """)
+        assert df["entries"][0] > df["datasets"][0]
+
+    def test_idc_converted_implies_idc_contributed(self, client_with_all_indices):
+        """The guides state this direction holds; a release that breaks it fails here."""
         df = client_with_all_indices.sql_query("""
             SELECT COUNT(*) AS mismatched
             FROM (SELECT unnest(sources) AS src FROM collections_index)
-            WHERE src.provenance.data_contributor = 'IDC'
-              AND src.provenance.dicom_conversion_by IS DISTINCT FROM 'IDC'
+            WHERE src.provenance.dicom_conversion_by = 'IDC'
+              AND src.provenance.data_contributor IS DISTINCT FROM 'IDC'
         """)
         assert df["mismatched"][0] == 0
+
+    def test_idc_contributed_but_externally_converted_exists(self, client_with_all_indices):
+        """The guides cite BAMF as the counterexample to the reverse direction."""
+        df = client_with_all_indices.sql_query("""
+            SELECT DISTINCT lower(src.source_doi) AS doi
+            FROM (SELECT unnest(sources) AS src FROM collections_index)
+            WHERE src.provenance.data_contributor = 'IDC'
+              AND src.provenance.dicom_conversion_by = 'BAMF'
+        """)
+        assert "10.5281/zenodo.8345959" in set(df["doi"])
 
     def test_series_join_to_source_provenance(self, client_with_all_indices):
         """tcga_brca mixes TCIA-contributed radiology with IDC-converted pathology."""

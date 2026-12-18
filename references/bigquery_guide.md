@@ -1,6 +1,6 @@
 # BigQuery Guide for IDC
 
-**Tested with:** `bigquery-public-data.idc_current` and idc-index 0.13.0 (IDC data version v25)
+**Tested with:** `bigquery-public-data.idc_current` and idc-index 0.14.0 (IDC data version v26)
 
 For most queries and downloads, use `idc-index` (see main SKILL.md). This guide covers BigQuery for advanced use cases requiring full DICOM metadata or complex joins.
 

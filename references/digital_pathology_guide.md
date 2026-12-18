@@ -1,6 +1,6 @@
 # Digital Pathology Guide for IDC
 
-**Tested with:** idc-index 0.13.0 (IDC data version v25)
+**Tested with:** idc-index 0.14.0 (IDC data version v26)
 
 For general IDC queries and downloads, use `idc-index` (see main SKILL.md). This guide covers slide microscopy (SM) imaging, microscopy bulk simple annotations (ANN), and segmentations (SEG) in the context of digital pathology in IDC.
 

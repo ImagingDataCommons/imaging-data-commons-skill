@@ -32,17 +32,17 @@ Every DICOM file in IDC is tagged with its license in the file metadata, and eve
 
 | License | Share of data | Commercial use | Attribution required |
 |---------|---------------|----------------|----------------------|
-| CC BY 4.0 | 74.7% | Yes | Yes |
-| CC BY 3.0 | 22.1% | Yes | Yes |
-| CC BY-NC 4.0 | 2.1% | **No** | Yes |
-| CC BY-NC 3.0 | 0.8% | **No** | Yes |
+| CC BY 4.0 | 76.3% | Yes | Yes |
+| CC BY 3.0 | 21.4% | Yes | Yes |
+| CC BY-NC 4.0 | 2.0% | **No** | Yes |
+| CC BY-NC 3.0 | <0.1% | **No** | Yes |
 | NLM Terms and Conditions | 0.3% | Read the terms | Yes |
 
-About 97% of IDC data by size permits commercial reuse; just under 3% is non-commercial. Treat
+About 98% of IDC data by size permits commercial reuse; about 2% is non-commercial. Treat
 any `license_short_name` that is not a recognizable Creative Commons string as custom, and
 report the exact value to the user rather than assuming it permits reuse.
 
-**Licenses attach to individual series, not to whole collections.** 39 of IDC's 179 collections
+**Licenses attach to individual series, not to whole collections.** 40 of IDC's 182 collections
 carry more than one license — analysis results and original images within one collection can
 differ, as can series from different sources. Never conclude that a collection is
 commercially usable from one series, or from the collection's headline license: group by

@@ -1,4 +1,4 @@
-idc-index==0.13.0
+idc-index==0.14.0
 pandas
 pytest
 pytest-timeout

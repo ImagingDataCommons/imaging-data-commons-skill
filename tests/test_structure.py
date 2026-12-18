@@ -177,6 +177,35 @@ class TestInstallCommands:
         )
 
 
+class TestCliBooleanFlags:
+    """`idc` boolean options take a value.
+
+    `--dry-run`, `--show-progress-bar`, `--use-s5cmd-sync`, and `--quiet` are click BOOLEAN
+    options, so a bare flag either swallows the next option as its value or fails with
+    "is not a valid boolean". Every documented `idc` command line must pass `true`/`false`.
+    """
+
+    FLAGS = r"--(?:dry-run|show-progress-bar|use-s5cmd-sync|quiet)"
+
+    def test_boolean_flags_carry_a_value(self):
+        documents = {"SKILL.md": _read(_SKILL_MD)}
+        for name in sorted(os.listdir(_REFERENCES)):
+            if name.endswith(".md"):
+                documents[f"references/{name}"] = _read(os.path.join(_REFERENCES, name))
+
+        offenders = []
+        for name, text in documents.items():
+            for number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not (stripped.startswith("idc ") or stripped.startswith("--")):
+                    continue
+                if re.search(self.FLAGS + r"(?!\s+(?:true|false)\b)(?=\s|$)", stripped):
+                    offenders.append(f"{name}:{number}: {stripped}")
+        assert not offenders, (
+            "pass true/false to idc boolean options:\n" + "\n".join(offenders)
+        )
+
+
 class TestInterpreterCommands:
     """No hardcoded interpreter name in front of a bundled script.
 

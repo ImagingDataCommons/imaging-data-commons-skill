@@ -1,6 +1,6 @@
 # SQL Query Patterns for IDC
 
-**Tested with:** idc-index 0.13.0 (IDC data version v25)
+**Tested with:** idc-index 0.14.0 (IDC data version v26)
 
 Quick reference for common SQL query patterns when working with IDC data. For detailed examples with context, see the "Core Capabilities" section in the main SKILL.md.
 
@@ -242,7 +242,10 @@ See `references/clinical_data_guide.md` for complete patterns including value ma
 
 ## Version Tracking — "What's New in IDC vX?"
 
-Use `series_init_idc_version` and `series_revised_idc_version` in the main `index` table. Do NOT
+For a release summary — series added, revised, and removed, new collections, size — call
+`GET /v3/releases/changes?version=24` on the REST API or `get_release_changes` on the MCP server;
+any past release can be described, not only the latest. For per-series answers in SQL, use
+`series_init_idc_version` and `series_revised_idc_version` in the main `index` table. Do NOT
 use `prior_versions_index` for this — it contains only removed series.
 
 ```python
@@ -287,10 +290,11 @@ client.sql_query("""
 
 ## Data Provenance — "Where did this come from, and who de-identified it?"
 
-New in IDC v25. Provenance is recorded per **source** (`source_DOI`), not per collection, because
+Added in IDC v25. Provenance is recorded per **source** (`source_DOI`), not per collection, because
 collections mix components with different lineage. `collections_index.sources` is a list of
-structs, so unnest it; `analysis_results_index.provenance` is a plain struct. See
-`references/index_tables_guide.md` for the field definitions and sentinel values.
+structs, so unnest it; from v26 it includes the analysis results in each collection, so every
+series joins to a source. `analysis_results_index.provenance` is a plain struct with the same
+values. See `references/index_tables_guide.md` for the field definitions and sentinel values.
 
 ```python
 client.fetch_index("collections_index")
@@ -328,19 +332,20 @@ client.sql_query("""
     GROUP BY ALL ORDER BY series DESC
 """)
 # tcga_brca splits by lineage: MR/MG contributed by TCIA (dicom_conversion_by NOT_APPLICABLE),
-# SM converted by IDC from GDC source material under a separate Zenodo DOI. The SEG/ANN/SR rows
-# come back NULL because they are analysis results — resolve those via analysis_results_index.
+# SM converted by IDC from GDC source material under a separate Zenodo DOI, and the SEG/ANN/SR
+# rows carry the provenance of the analysis result they belong to.
 ```
 
-A `NULL` provenance struct in `collections_index` means the source is an **analysis result** —
-look it up in `analysis_results_index`, where provenance is fully populated:
+One dataset can be several `sources` entries — an analysis result spanning collections appears
+once in each. Count distinct DOIs when the question is "how many datasets":
 
 ```python
-client.fetch_index("analysis_results_index")
 client.sql_query("""
-    SELECT analysis_result_id, source_DOI,
-           provenance.data_contributor, provenance.dicom_conversion_by
-    FROM analysis_results_index ORDER BY analysis_result_id
+    SELECT src.provenance.dicom_conversion_by AS converted_by,
+           COUNT(*) AS entries,
+           COUNT(DISTINCT lower(src.source_doi)) AS datasets
+    FROM (SELECT unnest(sources) AS src FROM collections_index)
+    GROUP BY converted_by ORDER BY datasets DESC
 """)
 ```
 

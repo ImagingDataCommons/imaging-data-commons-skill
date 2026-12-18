@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.idc
-          key: idc-index-0.12.5
+          key: idc-index-0.14.0
 
       - name: Install test dependencies
         run: pip install -r tests/requirements-test.txt
